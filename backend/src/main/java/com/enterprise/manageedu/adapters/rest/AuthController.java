@@ -1,5 +1,6 @@
 package com.enterprise.manageedu.adapters.rest;
 
+import com.enterprise.manageedu.application.dto.CadastroUsuarioRequestDTO;
 import com.enterprise.manageedu.application.dto.LoginRequestDTO;
 import com.enterprise.manageedu.application.dto.UsuarioResponseDTO;
 import com.enterprise.manageedu.application.usecase.UsuarioUseCase;
@@ -40,6 +41,12 @@ public class AuthController {
     public AuthController(AuthenticationManager authenticationManager, UsuarioUseCase usuarioUseCase) {
         this.authenticationManager = authenticationManager;
         this.usuarioUseCase = usuarioUseCase;
+    }
+
+    @PostMapping("/cadastro")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UsuarioResponseDTO cadastrar(@RequestBody CadastroUsuarioRequestDTO request) {
+        return usuarioUseCase.cadastrarOperadorPublico(request);
     }
 
     @PostMapping("/sessoes")

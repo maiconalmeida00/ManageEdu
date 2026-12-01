@@ -45,12 +45,12 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(csrfHandler)
-                        // Login e logout iniciais não exigem token prévio para facilitar o primeiro acesso.
-                        .ignoringRequestMatchers("/api/sessoes", "/api/sessoes/atual")
+                        // Login, logout e cadastro inicial não exigem token prévio para facilitar o primeiro acesso.
+                        .ignoringRequestMatchers("/api/sessoes", "/api/sessoes/atual", "/api/cadastro")
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/sessoes").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/sessoes", "/api/cadastro").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/sessoes/atual").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/csrf-token").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()

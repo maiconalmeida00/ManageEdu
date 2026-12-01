@@ -1,9 +1,11 @@
 package com.enterprise.manageedu.application.usecase;
 
+import com.enterprise.manageedu.application.dto.CadastroUsuarioRequestDTO;
 import com.enterprise.manageedu.application.dto.UsuarioRequestDTO;
 import com.enterprise.manageedu.application.dto.UsuarioResponseDTO;
 import com.enterprise.manageedu.domain.exception.RegraDeNegocioException;
 import com.enterprise.manageedu.domain.exception.ResourceNotFoundException;
+import com.enterprise.manageedu.domain.model.PerfilUsuario;
 import com.enterprise.manageedu.domain.model.Usuario;
 import com.enterprise.manageedu.domain.repository.UsuarioRepository;
 import org.slf4j.Logger;
@@ -27,9 +29,7 @@ public class UsuarioUseCase {
     public UsuarioResponseDTO cadastrar(UsuarioRequestDTO request, Usuario usuarioAutenticado) {
         validarPermissaoAdministrador(usuarioAutenticado);
         validarRequisicao(request);
-        if (request.senha() == null || request.senha().isBlank() || request.senha().trim().length() < 6) {
-            throw new RegraDeNegocioException("A senha deve ter pelo menos 6 caracteres.");
-        }
+        validarSenhaObrigatoria(request.senha());
 
         String emailNormalizado = normalizarEmail(request.email());
         if (usuarioRepository.existePorEmail(emailNormalizado)) {
@@ -44,6 +44,34 @@ public class UsuarioUseCase {
 
         log.info("Ação=CADASTRO_USUARIO | Responsavel={} | UsuarioId={} | Email={} | Perfil={}",
                 usuarioAutenticado.getEmail(), salvo.getId(), salvo.getEmail(), salvo.getPerfil());
+
+        return toResponse(salvo);
+    }
+
+    public UsuarioResponseDTO cadastrarOperadorPublico(CadastroUsuarioRequestDTO request) {
+        if (request == null) {
+            throw new RegraDeNegocioException("Requisição de cadastro não pode ser nula.");
+        }
+        validarSenhaObrigatoria(request.senha());
+
+        String emailNormalizado = normalizarEmail(request.email());
+        if (usuarioRepository.existePorEmail(emailNormalizado)) {
+            throw new RegraDeNegocioException("Já existe um usuário cadastrado com este e-mail.");
+        }
+
+        String senhaHash = passwordEncoder.encode(request.senha());
+        Usuario novoUsuario = Usuario.criar(
+                null,
+                request.nome(),
+                emailNormalizado,
+                senhaHash,
+                PerfilUsuario.OPERADOR_CAPTACAO,
+                true
+        );
+        Usuario salvo = usuarioRepository.salvar(novoUsuario);
+
+        log.info("Ação=AUTOCADASTRO_USUARIO | UsuarioId={} | Email={} | Perfil={}",
+                salvo.getId(), salvo.getEmail(), salvo.getPerfil());
 
         return toResponse(salvo);
     }
@@ -138,6 +166,12 @@ public class UsuarioUseCase {
                 usuario.getPerfil(),
                 usuario.isAtivo()
         );
+    }
+
+    private void validarSenhaObrigatoria(String senha) {
+        if (senha == null || senha.isBlank() || senha.trim().length() < 6) {
+            throw new RegraDeNegocioException("A senha deve ter pelo menos 6 caracteres.");
+        }
     }
 
     private void validarRequisicao(UsuarioRequestDTO request) {

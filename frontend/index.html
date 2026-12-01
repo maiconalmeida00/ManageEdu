@@ -12,7 +12,13 @@
       <div class="logo"><span class="logo-icone">ME</span>ManageEdu</div>
       <p class="subtitulo">CRM educacional de captação e matrículas</p>
 
+      <div class="abas-login" role="tablist">
+        <button type="button" id="aba-login" class="aba-login ativa" role="tab" aria-selected="true">Entrar</button>
+        <button type="button" id="aba-cadastro" class="aba-login" role="tab" aria-selected="false">Criar conta</button>
+      </div>
+
       <div id="erro-login" class="erro-formulario oculto"></div>
+      <div id="sucesso-login" class="sucesso-formulario oculto"></div>
 
       <form id="form-login">
         <div class="campo">
@@ -24,6 +30,27 @@
           <input type="password" id="senha" name="senha" required autocomplete="current-password">
         </div>
         <button type="submit" class="btn btn-primario">Entrar</button>
+      </form>
+
+      <form id="form-cadastro" class="oculto">
+        <div class="campo">
+          <label for="cadastro-nome">Nome completo</label>
+          <input type="text" id="cadastro-nome" name="nome" placeholder="Seu nome" required autocomplete="name">
+        </div>
+        <div class="campo">
+          <label for="cadastro-email">E-mail</label>
+          <input type="email" id="cadastro-email" name="email" placeholder="nome@instituicao.com" required autocomplete="email">
+        </div>
+        <div class="campo">
+          <label for="cadastro-senha">Senha</label>
+          <input type="password" id="cadastro-senha" name="senha" placeholder="Mínimo de 6 caracteres" minlength="6" required autocomplete="new-password">
+        </div>
+        <div class="campo">
+          <label for="cadastro-confirmar-senha">Confirmar senha</label>
+          <input type="password" id="cadastro-confirmar-senha" name="confirmarSenha" minlength="6" required autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primario">Criar conta</button>
+        <p class="texto-apoio">Novas contas são criadas com perfil de Operador de Captação.</p>
       </form>
     </div>
   </main>

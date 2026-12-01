@@ -67,6 +67,7 @@ async function api(caminho, opcoes = {}) {
 }
 
 const Api = {
+  cadastrar: (nome, email, senha) => api("/api/cadastro", { method: "POST", body: { nome, email, senha }, ignorar401: true }),
   login: (email, senha) => api("/api/sessoes", { method: "POST", body: { email, senha }, ignorar401: true }),
   logout: () => api("/api/sessoes/atual", { method: "DELETE", ignorar401: true }),
   usuarioAtual: (opcoes = {}) => api("/api/sessoes/atual", opcoes),
