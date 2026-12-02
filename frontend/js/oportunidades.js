@@ -137,7 +137,7 @@ function abrirFormulario(oportunidade) {
     .map((l) => `<option value="${l.id}" data-curso="${l.cursoInteresseId}" ${oportunidade?.leadCandidatoId === l.id ? "selected" : ""}>${escapar(l.nome)}</option>`)
     .join("");
   const opcoesCursos = cursos
-    .map((c) => `<option value="${c.id}" ${oportunidade?.cursoId === c.id ? "selected" : ""}>${escapar(c.nome)}</option>`)
+    .map((c) => `<option value="${c.id}" ${oportunidade?.cursoId === c.id ? "selected" : ""}>${escapar(formatarCurso(c))}</option>`)
     .join("");
 
   const corpo = abrirModal(editando ? "Editar oportunidade" : "Nova oportunidade", `

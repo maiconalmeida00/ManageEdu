@@ -134,6 +134,13 @@ function formatarTelefone(telefone) {
   return telefone || "—";
 }
 
+function formatarCurso(curso) {
+  if (!curso) return "Sem curso";
+  const modalidade = ROTULOS.modalidade[curso.modalidade] || curso.modalidade;
+  const turno = ROTULOS.turno[curso.turno] || curso.turno;
+  return `${curso.nome} — ${modalidade} · ${turno}`;
+}
+
 function selo(texto, classe) {
   return `<span class="selo selo-${String(classe).toLowerCase()}">${escapar(texto)}</span>`;
 }

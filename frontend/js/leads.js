@@ -18,13 +18,18 @@ function htmlAvatar(lead, classeExtra = "") {
     </div>`;
 }
 
+function descricaoCursoDoLead(lead) {
+  const curso = cursos.find((c) => c.id === lead.cursoInteresseId);
+  return curso ? formatarCurso(curso) : lead.cursoInteresseNome || "Sem curso";
+}
+
 function desenharLeads() {
   const termo = document.getElementById("busca").value.trim().toLowerCase();
   const classificacao = document.getElementById("filtro-classificacao").value;
   const area = document.getElementById("lista-leads");
 
   const filtrados = leads.filter((lead) => {
-    const texto = [lead.nome, lead.email, lead.cursoInteresseNome].join(" ").toLowerCase();
+    const texto = [lead.nome, lead.email, descricaoCursoDoLead(lead)].join(" ").toLowerCase();
     return texto.includes(termo) && (!classificacao || lead.classificacao === classificacao);
   });
 
@@ -41,7 +46,7 @@ function desenharLeads() {
           ${htmlAvatar(lead)}
           <div>
             <div class="nome">${escapar(lead.nome)}</div>
-            <div class="subtitulo">${escapar(lead.cursoInteresseNome || "Sem curso")}</div>
+            <div class="subtitulo">${escapar(descricaoCursoDoLead(lead))}</div>
           </div>
         </div>
         <div class="info">
@@ -75,7 +80,7 @@ function abrirFormulario(lead) {
 
   const editando = Boolean(lead);
   const opcoesCursos = cursos
-    .map((c) => `<option value="${c.id}" ${lead?.cursoInteresseId === c.id ? "selected" : ""}>${escapar(c.nome)}</option>`)
+    .map((c) => `<option value="${c.id}" ${lead?.cursoInteresseId === c.id ? "selected" : ""}>${escapar(formatarCurso(c))}</option>`)
     .join("");
 
   const corpo = abrirModal(editando ? "Editar lead" : "Novo lead", `
@@ -152,7 +157,7 @@ function abrirDetalhes(lead) {
       <dt>Telefone</dt><dd>${formatarTelefone(lead.telefone)}</dd>
       <dt>Origem</dt><dd>${escapar(lead.origem || "—")}</dd>
       <dt>Classificação</dt><dd>${selo(ROTULOS.classificacao[lead.classificacao] || lead.classificacao, lead.classificacao)}</dd>
-      <dt>Curso de interesse</dt><dd>${escapar(lead.cursoInteresseNome || "—")}</dd>
+      <dt>Curso de interesse</dt><dd>${escapar(descricaoCursoDoLead(lead))}</dd>
     </dl>
 
     <div class="secao">
