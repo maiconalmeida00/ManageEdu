@@ -67,7 +67,7 @@ public class CursoController {
         log.info("Ação=REMOCAO_CURSO | Responsavel={} | CursoId={}", obterResponsavel(authentication), id);
     }
 
-    private String obterResponsavel(Authentication authentication) {
+    private static String obterResponsavel(Authentication authentication) {
         return authentication != null ? authentication.getName() : "desconhecido";
     }
 }

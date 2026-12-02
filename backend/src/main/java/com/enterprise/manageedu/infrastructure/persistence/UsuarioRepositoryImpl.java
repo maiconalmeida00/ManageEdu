@@ -43,7 +43,7 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<Usuario> buscarPorId(Long id) {
-        return springDataUsuarioRepository.findById(id).map(this::toDomain);
+        return springDataUsuarioRepository.findById(id).map(UsuarioRepositoryImpl::toDomain);
     }
 
     @Override
@@ -52,14 +52,14 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
         if (email == null) {
             return Optional.empty();
         }
-        return springDataUsuarioRepository.findByEmailIgnoreCase(email.trim()).map(this::toDomain);
+        return springDataUsuarioRepository.findByEmailIgnoreCase(email.trim()).map(UsuarioRepositoryImpl::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Usuario> listarTodos() {
         return springDataUsuarioRepository.findAll().stream()
-                .map(this::toDomain)
+                .map(UsuarioRepositoryImpl::toDomain)
                 .toList();
     }
 
@@ -72,7 +72,7 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
         return springDataUsuarioRepository.existsByEmailIgnoreCase(email.trim());
     }
 
-    private Usuario toDomain(UsuarioJpaEntity entity) {
+    private static Usuario toDomain(UsuarioJpaEntity entity) {
         if (entity == null) {
             return null;
         }

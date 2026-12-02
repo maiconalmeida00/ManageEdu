@@ -60,16 +60,12 @@ public class LeadCandidato {
             ClassificacaoLead classificacao,
             Curso cursoInteresse
     ) {
-        if (nome == null || nome.isBlank()) {
-            throw new RegraDeNegocioException("O nome do lead é obrigatório.");
-        }
+        String nomeValido = validarTextoObrigatorio(nome, "O nome do lead é obrigatório.");
 
         validarEmail(email);
         validarTelefone(telefone);
 
-        if (origem == null || origem.isBlank()) {
-            throw new RegraDeNegocioException("A origem do lead é obrigatória.");
-        }
+        String origemValida = validarTextoObrigatorio(origem, "A origem do lead é obrigatória.");
         if (classificacao == null) {
             throw new RegraDeNegocioException("A classificação do lead é obrigatória.");
         }
@@ -80,15 +76,22 @@ public class LeadCandidato {
             );
         }
 
-        this.nome = nome.trim();
+        this.nome = nomeValido;
         this.email = email.trim();
         this.telefone = telefone.trim();
-        this.origem = origem.trim();
+        this.origem = origemValida;
         this.classificacao = classificacao;
         this.cursoInteresse = cursoInteresse;
     }
 
-    private void validarEmail(String email) {
+    private static String validarTextoObrigatorio(String valor, String mensagem) {
+        if (valor == null || valor.isBlank()) {
+            throw new RegraDeNegocioException(mensagem);
+        }
+        return valor.trim();
+    }
+
+    private static void validarEmail(String email) {
         if (email == null || email.isBlank()) {
             throw new RegraDeNegocioException("E-mail é obrigatório.");
         }
@@ -98,7 +101,7 @@ public class LeadCandidato {
         }
     }
 
-    private void validarTelefone(String telefone) {
+    private static void validarTelefone(String telefone) {
         if (telefone == null || telefone.isBlank()) {
             throw new RegraDeNegocioException("Telefone é obrigatório.");
         }

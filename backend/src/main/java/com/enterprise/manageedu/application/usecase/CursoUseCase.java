@@ -50,7 +50,7 @@ public class CursoUseCase {
 
     public List<CursoResponseDTO> listarTodos() {
         return cursoRepository.listarTodos().stream()
-                .map(this::toResponse)
+                .map(CursoUseCase::toResponse)
                 .toList();
     }
 
@@ -89,13 +89,14 @@ public class CursoUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Curso não encontrado."));
     }
 
-    private void validarId(Long id) {
+    private static void validarId(Long id) {
         if (id == null || id <= 0) {
             throw new RegraDeNegocioException("ID do curso inválido.");
         }
     }
 
-    private <E extends Enum<E>> E converterEnum(
+    // Converte texto da requisição para qualquer enum (ModalidadeCurso ou TurnoCurso) sem repetir código.
+    private static <E extends Enum<E>> E converterEnum(
             String valor,
             Class<E> enumType,
             String mensagemObrigatorio,
@@ -111,7 +112,7 @@ public class CursoUseCase {
         }
     }
 
-    private CursoResponseDTO toResponse(Curso curso) {
+    private static CursoResponseDTO toResponse(Curso curso) {
         return new CursoResponseDTO(
                 curso.getId(),
                 curso.getNome(),

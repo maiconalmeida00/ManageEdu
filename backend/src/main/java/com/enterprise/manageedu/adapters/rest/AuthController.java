@@ -16,7 +16,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -67,11 +66,11 @@ public class AuthController {
                     new UsernamePasswordAuthenticationToken(emailNormalizado, request.senha())
             );
 
-            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            // Como o login é feito via API (sem formulário padrão do Spring), montamos o contexto de segurança na mão e salvamos na sessão para o navegador receber o cookie JSESSIONID.
+            var context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(authentication);
             SecurityContextHolder.setContext(context);
 
-            // Persiste a sessão autenticada no cookie JSESSIONID.
             securityContextRepository.saveContext(context, httpRequest, httpResponse);
 
             Usuario usuario = usuarioUseCase.buscarDominioPorEmail(authentication.getName());

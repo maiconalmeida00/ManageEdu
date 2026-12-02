@@ -141,7 +141,7 @@ public class OportunidadeController {
                 obterEmailResponsavel(authentication), id);
     }
 
-    private String obterEmailResponsavel(Authentication authentication) {
+    private static String obterEmailResponsavel(Authentication authentication) {
         return authentication != null ? authentication.getName() : null;
     }
 }

@@ -54,7 +54,7 @@ public class LeadCandidatoUseCase {
 
     public List<LeadCandidatoResponseDTO> listarTodos() {
         return leadRepository.listarTodos().stream()
-                .map(this::toResponse)
+                .map(LeadCandidatoUseCase::toResponse)
                 .toList();
     }
 
@@ -102,13 +102,13 @@ public class LeadCandidatoUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Curso não encontrado."));
     }
 
-    private void validarId(Long id) {
+    private static void validarId(Long id) {
         if (id == null || id <= 0) {
             throw new RegraDeNegocioException("ID do lead inválido.");
         }
     }
 
-    private LeadCandidatoResponseDTO toResponse(LeadCandidato lead) {
+    private static LeadCandidatoResponseDTO toResponse(LeadCandidato lead) {
         Curso curso = lead.getCursoInteresse();
         return new LeadCandidatoResponseDTO(
                 lead.getId(),
@@ -122,7 +122,7 @@ public class LeadCandidatoUseCase {
         );
     }
 
-    private ClassificacaoLead converterClassificacao(String valor) {
+    private static ClassificacaoLead converterClassificacao(String valor) {
         if (valor == null || valor.isBlank()) {
             throw new RegraDeNegocioException("A classificação do lead é obrigatória.");
         }

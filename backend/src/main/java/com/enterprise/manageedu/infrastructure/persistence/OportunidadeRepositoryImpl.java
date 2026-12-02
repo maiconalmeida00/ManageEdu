@@ -84,13 +84,13 @@ public class OportunidadeRepositoryImpl implements OportunidadeRepository {
         return oportunidade;
     }
 
+    // A lista do domínio tem o histórico completo; aqui pegamos só as reaberturas novas (a partir do que já estava salvo no banco) para não duplicar registros.
     private void sincronizarReaberturas(
             OportunidadeJpaEntity entity,
             List<ReaberturaOportunidade> domainReaberturas
     ) {
         int persistidas = entity.getReaberturas().size();
-        for (int i = persistidas; i < domainReaberturas.size(); i++) {
-            ReaberturaOportunidade r = domainReaberturas.get(i);
+        for (var r : domainReaberturas.subList(persistidas, domainReaberturas.size())) {
             entity.adicionarReabertura(new ReaberturaJpaEntity(
                     entity,
                     r.dataHora(),

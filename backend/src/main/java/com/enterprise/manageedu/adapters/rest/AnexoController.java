@@ -1,9 +1,13 @@
 package com.enterprise.manageedu.adapters.rest;
 
 import com.enterprise.manageedu.application.dto.AnexoResponseDTO;
+import com.enterprise.manageedu.application.dto.ArquivoDownloadDTO;
+import com.enterprise.manageedu.application.dto.ArquivoUploadDTO;
 import com.enterprise.manageedu.application.usecase.AnexoUseCase;
 import com.enterprise.manageedu.application.usecase.UsuarioUseCase;
+import com.enterprise.manageedu.domain.exception.RegraDeNegocioException;
 import com.enterprise.manageedu.domain.model.Usuario;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -20,6 +24,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -41,7 +46,7 @@ public class AnexoController {
             @RequestParam("arquivo") MultipartFile arquivo,
             Authentication authentication
     ) {
-        return anexoUseCase.enviarFotoLead(leadId, arquivo, obterUsuarioAutenticado(authentication));
+        return anexoUseCase.enviarFotoLead(leadId, toUploadDTO(arquivo), obterUsuarioAutenticado(authentication));
     }
 
     @GetMapping("/leads/{leadId}/foto")
@@ -56,7 +61,7 @@ public class AnexoController {
             @RequestParam("arquivo") MultipartFile arquivo,
             Authentication authentication
     ) {
-        return anexoUseCase.enviarAnexoLead(leadId, arquivo, obterUsuarioAutenticado(authentication));
+        return anexoUseCase.enviarAnexoLead(leadId, toUploadDTO(arquivo), obterUsuarioAutenticado(authentication));
     }
 
     @GetMapping("/leads/{leadId}/anexos")
@@ -71,7 +76,8 @@ public class AnexoController {
             @RequestParam("arquivo") MultipartFile arquivo,
             Authentication authentication
     ) {
-        return anexoUseCase.enviarAnexoOportunidade(oportunidadeId, arquivo, obterUsuarioAutenticado(authentication));
+        return anexoUseCase.enviarAnexoOportunidade(
+                oportunidadeId, toUploadDTO(arquivo), obterUsuarioAutenticado(authentication));
     }
 
     @GetMapping("/oportunidades/{oportunidadeId}/anexos")
@@ -94,12 +100,28 @@ public class AnexoController {
         return usuarioUseCase.buscarDominioPorEmail(authentication.getName());
     }
 
-    private ResponseEntity<Resource> buildFileResponse(AnexoUseCase.ArquivoDownload download, String disposition) {
+    private ArquivoUploadDTO toUploadDTO(MultipartFile arquivo) {
+        if (arquivo == null || arquivo.isEmpty()) {
+            return null;
+        }
+        try {
+            return new ArquivoUploadDTO(
+                    arquivo.getOriginalFilename(),
+                    arquivo.getContentType(),
+                    arquivo.getSize(),
+                    arquivo.getInputStream()
+            );
+        } catch (IOException ex) {
+            throw new RegraDeNegocioException("Não foi possível ler o arquivo enviado.");
+        }
+    }
+
+    private ResponseEntity<Resource> buildFileResponse(ArquivoDownloadDTO download, String disposition) {
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(download.anexo().getContentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         disposition + "; filename=\"" + download.anexo().getNomeOriginal() + "\"")
-                .body(download.resource());
+                .body(new InputStreamResource(download.conteudo()));
     }
 }
 

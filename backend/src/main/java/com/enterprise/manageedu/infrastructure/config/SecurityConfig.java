@@ -37,17 +37,20 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
+        // No Spring Security 6, deixar esse atributo como null força o token CSRF a ser carregado logo na requisição.
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
         csrfHandler.setCsrfRequestAttributeName(null);
 
         http
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf
+                        // HttpOnly precisa ser false aqui para o JavaScript do front-end conseguir ler o cookie XSRF-TOKEN.
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(csrfHandler)
                         // Login, logout e cadastro inicial não exigem token prévio para facilitar o primeiro acesso.
                         .ignoringRequestMatchers("/api/sessoes", "/api/sessoes/atual", "/api/cadastro")
                 )
+                // Só cria sessão HTTP quando precisar (por exemplo, depois do login).
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/sessoes", "/api/cadastro").permitAll()
@@ -106,7 +109,7 @@ public class SecurityConfig {
         return source;
     }
 
-    private void escreverErroJson(
+    private static void escreverErroJson(
             HttpServletResponse response,
             ObjectMapper objectMapper,
             HttpStatus status,

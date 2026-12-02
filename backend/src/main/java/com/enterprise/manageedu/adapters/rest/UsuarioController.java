@@ -2,7 +2,6 @@ package com.enterprise.manageedu.adapters.rest;
 
 import com.enterprise.manageedu.application.dto.AlterarAtivoUsuarioDTO;
 import com.enterprise.manageedu.application.dto.UsuarioRequestDTO;
-import com.enterprise.manageedu.domain.exception.RegraDeNegocioException;
 import com.enterprise.manageedu.application.dto.UsuarioResponseDTO;
 import com.enterprise.manageedu.application.usecase.UsuarioUseCase;
 import com.enterprise.manageedu.domain.model.Usuario;
@@ -64,10 +63,8 @@ public class UsuarioController {
             @RequestBody AlterarAtivoUsuarioDTO request,
             Authentication authentication
     ) {
-        if (request == null || request.ativo() == null) {
-            throw new RegraDeNegocioException("O campo ativo é obrigatório.");
-        }
-        return usuarioUseCase.alterarAtivo(id, request.ativo(), obterUsuarioAutenticado(authentication));
+        Boolean ativo = request != null ? request.ativo() : null;
+        return usuarioUseCase.alterarAtivo(id, ativo, obterUsuarioAutenticado(authentication));
     }
 
     private Usuario obterUsuarioAutenticado(Authentication authentication) {

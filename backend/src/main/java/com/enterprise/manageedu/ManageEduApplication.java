@@ -4,7 +4,7 @@
  * Autores:
  * 1. Maicon da Silva Almeida
  * 2. Pedro Lucas Nascimento Pimenta 
- * 3. Jaime Luiz Khoury Nicoletti
+ * 3. Alexandre Lima Farias
  * 4. Pedro Paulo Dantas Torres
  *
  * Declaramos que o código-fonte deste projeto foi desenvolvido

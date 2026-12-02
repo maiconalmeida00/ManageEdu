@@ -51,10 +51,10 @@ public abstract class Usuario {
         if (perfil == null) {
             throw new RegraDeNegocioException("O perfil do usuário é obrigatório.");
         }
-        if (perfil == PerfilUsuario.ADMINISTRADOR) {
-            return new Administrador(id, nome, email, senhaHash, ativo);
-        }
-        return new OperadorCaptacao(id, nome, email, senhaHash, ativo);
+        return switch (perfil) {
+            case ADMINISTRADOR -> new Administrador(id, nome, email, senhaHash, ativo);
+            case OPERADOR_CAPTACAO -> new OperadorCaptacao(id, nome, email, senhaHash, ativo);
+        };
     }
 
     // Impede alteração do ID após o usuário já estar identificado/persistido.
@@ -85,19 +85,19 @@ public abstract class Usuario {
         this.ativo = ativo;
     }
 
-    private void validarNome(String nome) {
+    private static void validarNome(String nome) {
         if (nome == null || nome.isBlank()) {
             throw new RegraDeNegocioException("O nome do usuário é obrigatório.");
         }
     }
 
-    private void validarEmail(String email) {
+    private static void validarEmail(String email) {
         if (email == null || email.isBlank() || !EMAIL_VALIDO.matcher(email.trim()).matches()) {
             throw new RegraDeNegocioException("E-mail do usuário inválido.");
         }
     }
 
-    private void validarSenhaHash(String senhaHash) {
+    private static void validarSenhaHash(String senhaHash) {
         if (senhaHash == null || senhaHash.isBlank()) {
             throw new RegraDeNegocioException("A senha do usuário é obrigatória.");
         }

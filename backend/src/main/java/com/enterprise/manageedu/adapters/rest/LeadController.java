@@ -70,7 +70,7 @@ public class LeadController {
         log.info("Ação=REMOCAO_LEAD | Responsavel={} | LeadId={}", obterResponsavel(authentication), id);
     }
 
-    private String obterResponsavel(Authentication authentication) {
+    private static String obterResponsavel(Authentication authentication) {
         return authentication != null ? authentication.getName() : "desconhecido";
     }
 }

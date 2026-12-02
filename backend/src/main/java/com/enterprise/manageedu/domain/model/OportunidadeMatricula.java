@@ -24,6 +24,7 @@ public class OportunidadeMatricula {
     private OportunidadeMatricula() {
     }
 
+    // Usado ao reconstruir uma oportunidade que já veio do banco (pode ter status avançado e data prevista antiga, então não passa pelas validações de criação de uma nova).
     public static OportunidadeMatricula restaurar(
             Long id,
             LeadCandidato leadCandidato,
@@ -142,10 +143,11 @@ public class OportunidadeMatricula {
         this.status = StatusOportunidade.CONTATO;
     }
 
-    private BigDecimal validarValorEstimado(BigDecimal valorEstimado) {
+    private static BigDecimal validarValorEstimado(BigDecimal valorEstimado) {
         if (valorEstimado == null || valorEstimado.signum() <= 0) {
             throw new RegraDeNegocioException("O valor estimado deve ser maior que zero.");
         }
+        // Tira zeros à direita antes de checar as casas decimais (aceita 100.500, mas rejeita 100.123).
         if (valorEstimado.stripTrailingZeros().scale() > 2) {
             throw new RegraDeNegocioException("O valor estimado pode ter no máximo duas casas decimais.");
         }
@@ -153,7 +155,7 @@ public class OportunidadeMatricula {
     }
 
     // Na edição, permite manter uma data prevista antiga se ela não foi alterada.
-    private void validarDataPrevista(LocalDate dataPrevista, LocalDate hoje, boolean permiteDataVencidaMantida) {
+    private static void validarDataPrevista(LocalDate dataPrevista, LocalDate hoje, boolean permiteDataVencidaMantida) {
         if (dataPrevista == null) {
             throw new RegraDeNegocioException("A data prevista é obrigatória.");
         }
@@ -163,7 +165,7 @@ public class OportunidadeMatricula {
     }
 
     // Garante coerência entre o curso escolhido na oportunidade e o interesse do lead.
-    private void validarConsistenciaCursoLead(LeadCandidato leadCandidato, Curso curso) {
+    private static void validarConsistenciaCursoLead(LeadCandidato leadCandidato, Curso curso) {
         if (leadCandidato.getCursoInteresse() == null || curso == null) {
             return;
         }
@@ -172,7 +174,7 @@ public class OportunidadeMatricula {
         }
     }
 
-    private String normalizarObservacao(String observacao) {
+    private static String normalizarObservacao(String observacao) {
         if (observacao == null || observacao.isBlank()) {
             return null;
         }

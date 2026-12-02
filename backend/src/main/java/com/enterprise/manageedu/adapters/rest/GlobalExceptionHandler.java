@@ -129,7 +129,7 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno do servidor", ex.getMessage(), request);
     }
 
-    private ResponseEntity<ErrorResponseDTO> buildError(
+    private static ResponseEntity<ErrorResponseDTO> buildError(
             HttpStatus status,
             String erro,
             String mensagem,

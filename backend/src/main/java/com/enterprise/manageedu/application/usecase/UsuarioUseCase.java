@@ -3,27 +3,30 @@ package com.enterprise.manageedu.application.usecase;
 import com.enterprise.manageedu.application.dto.CadastroUsuarioRequestDTO;
 import com.enterprise.manageedu.application.dto.UsuarioRequestDTO;
 import com.enterprise.manageedu.application.dto.UsuarioResponseDTO;
+import com.enterprise.manageedu.application.port.CriptografiaSenha;
+import com.enterprise.manageedu.application.port.RegistradorLogAtividade;
 import com.enterprise.manageedu.domain.exception.RegraDeNegocioException;
 import com.enterprise.manageedu.domain.exception.ResourceNotFoundException;
 import com.enterprise.manageedu.domain.model.PerfilUsuario;
 import com.enterprise.manageedu.domain.model.Usuario;
 import com.enterprise.manageedu.domain.repository.UsuarioRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
 public class UsuarioUseCase {
 
-    private static final Logger log = LoggerFactory.getLogger(UsuarioUseCase.class);
-
     private final UsuarioRepository usuarioRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final CriptografiaSenha criptografiaSenha;
+    private final RegistradorLogAtividade registradorLog;
 
-    public UsuarioUseCase(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public UsuarioUseCase(
+            UsuarioRepository usuarioRepository,
+            CriptografiaSenha criptografiaSenha,
+            RegistradorLogAtividade registradorLog
+    ) {
         this.usuarioRepository = usuarioRepository;
-        this.passwordEncoder = passwordEncoder;
+        this.criptografiaSenha = criptografiaSenha;
+        this.registradorLog = registradorLog;
     }
 
     public UsuarioResponseDTO cadastrar(UsuarioRequestDTO request, Usuario usuarioAutenticado) {
@@ -36,14 +39,17 @@ public class UsuarioUseCase {
             throw new RegraDeNegocioException("Já existe um usuário cadastrado com este e-mail.");
         }
 
-        String senhaHash = passwordEncoder.encode(request.senha());
+        String senhaHash = criptografiaSenha.gerarHash(request.senha());
         boolean ativo = request.ativo() == null || request.ativo();
 
         Usuario novoUsuario = Usuario.criar(null, request.nome(), emailNormalizado, senhaHash, request.perfil(), ativo);
         Usuario salvo = usuarioRepository.salvar(novoUsuario);
 
-        log.info("Ação=CADASTRO_USUARIO | Responsavel={} | UsuarioId={} | Email={} | Perfil={}",
-                usuarioAutenticado.getEmail(), salvo.getId(), salvo.getEmail(), salvo.getPerfil());
+        registradorLog.registrar("CADASTRO_USUARIO",
+                "Responsavel=" + usuarioAutenticado.getEmail()
+                        + " | UsuarioId=" + salvo.getId()
+                        + " | Email=" + salvo.getEmail()
+                        + " | Perfil=" + salvo.getPerfil());
 
         return toResponse(salvo);
     }
@@ -59,7 +65,7 @@ public class UsuarioUseCase {
             throw new RegraDeNegocioException("Já existe um usuário cadastrado com este e-mail.");
         }
 
-        String senhaHash = passwordEncoder.encode(request.senha());
+        String senhaHash = criptografiaSenha.gerarHash(request.senha());
         Usuario novoUsuario = Usuario.criar(
                 null,
                 request.nome(),
@@ -70,8 +76,10 @@ public class UsuarioUseCase {
         );
         Usuario salvo = usuarioRepository.salvar(novoUsuario);
 
-        log.info("Ação=AUTOCADASTRO_USUARIO | UsuarioId={} | Email={} | Perfil={}",
-                salvo.getId(), salvo.getEmail(), salvo.getPerfil());
+        registradorLog.registrar("AUTOCADASTRO_USUARIO",
+                "UsuarioId=" + salvo.getId()
+                        + " | Email=" + salvo.getEmail()
+                        + " | Perfil=" + salvo.getPerfil());
 
         return toResponse(salvo);
     }
@@ -112,7 +120,7 @@ public class UsuarioUseCase {
             if (request.senha().trim().length() < 6) {
                 throw new RegraDeNegocioException("A nova senha deve ter pelo menos 6 caracteres.");
             }
-            senhaHash = passwordEncoder.encode(request.senha());
+            senhaHash = criptografiaSenha.gerarHash(request.senha());
         }
 
         // Recria a instância conforme o perfil escolhido para manter o polimorfismo correto.
@@ -126,15 +134,22 @@ public class UsuarioUseCase {
         );
         Usuario salvo = usuarioRepository.salvar(atualizado);
 
-        log.info("Ação=ATUALIZACAO_USUARIO | Responsavel={} | UsuarioId={} | Email={} | Perfil={} | Ativo={}",
-                usuarioAutenticado.getEmail(), salvo.getId(), salvo.getEmail(), salvo.getPerfil(), salvo.isAtivo());
+        registradorLog.registrar("ATUALIZACAO_USUARIO",
+                "Responsavel=" + usuarioAutenticado.getEmail()
+                        + " | UsuarioId=" + salvo.getId()
+                        + " | Email=" + salvo.getEmail()
+                        + " | Perfil=" + salvo.getPerfil()
+                        + " | Ativo=" + salvo.isAtivo());
 
         return toResponse(salvo);
     }
 
-    public UsuarioResponseDTO alterarAtivo(Long id, boolean ativo, Usuario usuarioAutenticado) {
+    public UsuarioResponseDTO alterarAtivo(Long id, Boolean ativo, Usuario usuarioAutenticado) {
         validarPermissaoAdministrador(usuarioAutenticado);
         validarId(id);
+        if (ativo == null) {
+            throw new RegraDeNegocioException("O campo ativo é obrigatório.");
+        }
 
         if (!ativo && id.equals(usuarioAutenticado.getId())) {
             throw new RegraDeNegocioException("O administrador não pode desativar o próprio usuário.");
@@ -144,8 +159,11 @@ public class UsuarioUseCase {
         existente.alterarAtivo(ativo);
         Usuario salvo = usuarioRepository.salvar(existente);
 
-        log.info("Ação=STATUS_USUARIO | Responsavel={} | UsuarioId={} | Email={} | Ativo={}",
-                usuarioAutenticado.getEmail(), salvo.getId(), salvo.getEmail(), salvo.isAtivo());
+        registradorLog.registrar("STATUS_USUARIO",
+                "Responsavel=" + usuarioAutenticado.getEmail()
+                        + " | UsuarioId=" + salvo.getId()
+                        + " | Email=" + salvo.getEmail()
+                        + " | Ativo=" + salvo.isAtivo());
 
         return toResponse(salvo);
     }
@@ -168,13 +186,13 @@ public class UsuarioUseCase {
         );
     }
 
-    private void validarSenhaObrigatoria(String senha) {
+    private static void validarSenhaObrigatoria(String senha) {
         if (senha == null || senha.isBlank() || senha.trim().length() < 6) {
             throw new RegraDeNegocioException("A senha deve ter pelo menos 6 caracteres.");
         }
     }
 
-    private void validarRequisicao(UsuarioRequestDTO request) {
+    private static void validarRequisicao(UsuarioRequestDTO request) {
         if (request == null) {
             throw new RegraDeNegocioException("Requisição de usuário não pode ser nula.");
         }
@@ -189,20 +207,20 @@ public class UsuarioUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado."));
     }
 
-    private void validarPermissaoAdministrador(Usuario usuario) {
+    private static void validarPermissaoAdministrador(Usuario usuario) {
         if (usuario == null || !usuario.podeGerenciarUsuarios()) {
             throw new RegraDeNegocioException("Somente administradores podem gerenciar usuários.");
         }
     }
 
-    private String normalizarEmail(String email) {
+    private static String normalizarEmail(String email) {
         if (email == null || email.isBlank()) {
             throw new RegraDeNegocioException("O e-mail do usuário é obrigatório.");
         }
         return email.trim().toLowerCase();
     }
 
-    private void validarId(Long id) {
+    private static void validarId(Long id) {
         if (id == null || id <= 0) {
             throw new RegraDeNegocioException("ID do usuário inválido.");
         }

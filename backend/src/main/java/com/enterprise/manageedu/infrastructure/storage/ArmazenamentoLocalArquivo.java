@@ -1,16 +1,15 @@
 package com.enterprise.manageedu.infrastructure.storage;
 
+import com.enterprise.manageedu.application.port.ArmazenamentoArquivo;
 import com.enterprise.manageedu.domain.exception.RegraDeNegocioException;
 import com.enterprise.manageedu.domain.exception.ResourceNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -18,7 +17,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 @Service
-public class ArmazenamentoLocalArquivo {
+public class ArmazenamentoLocalArquivo implements ArmazenamentoArquivo {
+
+    private static final Logger log = LoggerFactory.getLogger(ArmazenamentoLocalArquivo.class);
 
     private final Path diretorioRaiz;
 
@@ -26,7 +27,8 @@ public class ArmazenamentoLocalArquivo {
         this.diretorioRaiz = Paths.get(diretorioBase).toAbsolutePath().normalize();
     }
 
-    public String salvar(MultipartFile arquivo, String extensao) {
+    @Override
+    public String salvar(InputStream conteudo, String extensao) {
         try {
             Files.createDirectories(diretorioRaiz);
 
@@ -34,7 +36,7 @@ public class ArmazenamentoLocalArquivo {
             String nomeInterno = UUID.randomUUID() + extensao;
             Path destino = resolverCaminhoSeguro(nomeInterno);
 
-            try (InputStream inputStream = arquivo.getInputStream()) {
+            try (InputStream inputStream = conteudo) {
                 Files.copy(inputStream, destino, StandardCopyOption.REPLACE_EXISTING);
             }
             return nomeInterno;
@@ -43,19 +45,20 @@ public class ArmazenamentoLocalArquivo {
         }
     }
 
-    public Resource carregar(String nomeInterno) {
+    @Override
+    public InputStream carregar(String nomeInterno) {
         try {
             Path arquivo = resolverCaminhoSeguro(nomeInterno);
-            Resource resource = new UrlResource(arquivo.toUri());
-            if (!resource.exists() || !resource.isReadable()) {
+            if (!Files.exists(arquivo) || !Files.isReadable(arquivo)) {
                 throw new ResourceNotFoundException("Arquivo físico não encontrado.");
             }
-            return resource;
-        } catch (MalformedURLException ex) {
+            return Files.newInputStream(arquivo);
+        } catch (IOException ex) {
             throw new ResourceNotFoundException("Arquivo físico inválido.");
         }
     }
 
+    @Override
     public void removerSilenciosamente(String nomeInterno) {
         if (nomeInterno == null || nomeInterno.isBlank()) {
             return;
@@ -63,11 +66,13 @@ public class ArmazenamentoLocalArquivo {
         try {
             Path arquivo = resolverCaminhoSeguro(nomeInterno);
             Files.deleteIfExists(arquivo);
-        } catch (IOException | RegraDeNegocioException ignored) {
+        } catch (IOException | RegraDeNegocioException ex) {
             // Evita mascarar erro principal em caso de rollback de arquivo órfão.
+            log.warn("Falha ao remover arquivo físico {}: {}", nomeInterno, ex.getMessage());
         }
     }
 
+    // Normaliza o caminho e garante que o arquivo continue dentro da pasta uploads (evita ataques tentando subir pastas com "../").
     private Path resolverCaminhoSeguro(String nomeInterno) {
         Path caminho = diretorioRaiz.resolve(nomeInterno).normalize();
         if (!caminho.startsWith(diretorioRaiz)) {

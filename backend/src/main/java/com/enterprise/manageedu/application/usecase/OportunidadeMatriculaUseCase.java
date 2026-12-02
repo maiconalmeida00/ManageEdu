@@ -55,7 +55,7 @@ public class OportunidadeMatriculaUseCase {
 
     public List<OportunidadeMatriculaResponseDTO> listarTodos() {
         return oportunidadeRepository.listarTodos().stream()
-                .map(this::toResponse)
+                .map(OportunidadeMatriculaUseCase::toResponse)
                 .toList();
     }
 
@@ -64,16 +64,17 @@ public class OportunidadeMatriculaUseCase {
             throw new RegraDeNegocioException("Status da oportunidade não pode ser nulo.");
         }
         return oportunidadeRepository.listarPorStatus(status).stream()
-                .map(this::toResponse)
+                .map(OportunidadeMatriculaUseCase::toResponse)
                 .toList();
     }
 
     public Map<StatusOportunidade, List<OportunidadeMatriculaResponseDTO>> listarFunilPorStatus() {
-        Map<StatusOportunidade, List<OportunidadeMatriculaResponseDTO>> funil = new LinkedHashMap<>();
-        for (StatusOportunidade status : StatusOportunidade.values()) {
+        // Inicia todas as etapas na ordem do funil (mesmo vazias) e busca tudo em uma única consulta no banco.
+        var funil = new LinkedHashMap<StatusOportunidade, List<OportunidadeMatriculaResponseDTO>>();
+        for (var status : StatusOportunidade.values()) {
             funil.put(status, new ArrayList<>());
         }
-        for (OportunidadeMatricula oportunidade : oportunidadeRepository.listarTodos()) {
+        for (var oportunidade : oportunidadeRepository.listarTodos()) {
             funil.get(oportunidade.getStatus()).add(toResponse(oportunidade));
         }
         return funil;
@@ -166,13 +167,13 @@ public class OportunidadeMatriculaUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Curso não encontrado."));
     }
 
-    private void validarId(Long id) {
+    private static void validarId(Long id) {
         if (id == null || id <= 0) {
             throw new RegraDeNegocioException("ID da oportunidade inválido.");
         }
     }
 
-    private OportunidadeMatriculaResponseDTO toResponse(OportunidadeMatricula oportunidade) {
+    private static OportunidadeMatriculaResponseDTO toResponse(OportunidadeMatricula oportunidade) {
         LeadCandidato lead = oportunidade.getLeadCandidato();
         Curso curso = oportunidade.getCurso();
         return new OportunidadeMatriculaResponseDTO(

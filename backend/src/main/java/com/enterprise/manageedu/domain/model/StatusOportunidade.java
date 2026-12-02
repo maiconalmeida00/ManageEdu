@@ -14,6 +14,8 @@ public enum StatusOportunidade {
     MATRICULA_CONFIRMADA,
     DESISTENCIA;
 
+    // Mapa que define para quais etapas cada status pode avançar no funil.
+    // Estados finais ficam com conjunto vazio: não podem mudar pelo fluxo comum (desistência só sai por reabertura).
     private static final Map<StatusOportunidade, Set<StatusOportunidade>> TRANSICOES = new EnumMap<>(StatusOportunidade.class);
 
     static {

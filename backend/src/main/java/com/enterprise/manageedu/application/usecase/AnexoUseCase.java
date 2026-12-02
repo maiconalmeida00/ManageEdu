@@ -1,6 +1,10 @@
 package com.enterprise.manageedu.application.usecase;
 
 import com.enterprise.manageedu.application.dto.AnexoResponseDTO;
+import com.enterprise.manageedu.application.dto.ArquivoDownloadDTO;
+import com.enterprise.manageedu.application.dto.ArquivoUploadDTO;
+import com.enterprise.manageedu.application.port.ArmazenamentoArquivo;
+import com.enterprise.manageedu.application.port.RegistradorLogAtividade;
 import com.enterprise.manageedu.domain.exception.RegraDeNegocioException;
 import com.enterprise.manageedu.domain.exception.ResourceNotFoundException;
 import com.enterprise.manageedu.domain.model.Anexo;
@@ -9,11 +13,6 @@ import com.enterprise.manageedu.domain.model.Usuario;
 import com.enterprise.manageedu.domain.repository.AnexoRepository;
 import com.enterprise.manageedu.domain.repository.LeadRepository;
 import com.enterprise.manageedu.domain.repository.OportunidadeRepository;
-import com.enterprise.manageedu.infrastructure.storage.ArmazenamentoLocalArquivo;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.core.io.Resource;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,8 +20,6 @@ import java.util.Map;
 import java.util.Set;
 
 public class AnexoUseCase {
-
-    private static final Logger log = LoggerFactory.getLogger(AnexoUseCase.class);
 
     private static final long TAMANHO_MAXIMO_FOTO = 5L * 1024 * 1024;
     private static final long TAMANHO_MAXIMO_ANEXO = 10L * 1024 * 1024;
@@ -45,86 +42,95 @@ public class AnexoUseCase {
     private final AnexoRepository anexoRepository;
     private final LeadRepository leadRepository;
     private final OportunidadeRepository oportunidadeRepository;
-    private final ArmazenamentoLocalArquivo armazenamento;
+    private final ArmazenamentoArquivo armazenamento;
+    private final RegistradorLogAtividade registradorLog;
 
     public AnexoUseCase(
             AnexoRepository anexoRepository,
             LeadRepository leadRepository,
             OportunidadeRepository oportunidadeRepository,
-            ArmazenamentoLocalArquivo armazenamento
+            ArmazenamentoArquivo armazenamento,
+            RegistradorLogAtividade registradorLog
     ) {
         this.anexoRepository = anexoRepository;
         this.leadRepository = leadRepository;
         this.oportunidadeRepository = oportunidadeRepository;
         this.armazenamento = armazenamento;
+        this.registradorLog = registradorLog;
     }
 
-    public AnexoResponseDTO enviarFotoLead(Long leadId, MultipartFile arquivo, Usuario usuario) {
+    public AnexoResponseDTO enviarFotoLead(Long leadId, ArquivoUploadDTO arquivo, Usuario usuario) {
         validarUsuario(usuario);
         validarExistenciaLead(leadId);
 
         String extensao = validarArquivo(arquivo, TAMANHO_MAXIMO_FOTO, EXTENSOES_POR_CONTENT_TYPE_FOTO, EXTENSOES_FOTO,
                 "A foto deve ser JPG, PNG ou WEBP com no máximo 5 MB.");
 
+        List<Anexo> fotosAnteriores = anexoRepository.listarPorLeadIdETipo(leadId, TipoAnexo.FOTO_LEAD);
         Anexo salvo = salvarArquivoEVinculo(arquivo, extensao, TipoAnexo.FOTO_LEAD, leadId, null, usuario);
-        log.info("Ação=UPLOAD_FOTO_LEAD | Responsavel={} | LeadId={} | AnexoId={}",
-                usuario.getEmail(), leadId, salvo.getId());
+
+        // Remove fotos antigas para evitar arquivos órfãos no disco ao substituir a foto do lead.
+        for (var anterior : fotosAnteriores) {
+            anexoRepository.remover(anterior.getId());
+            armazenamento.removerSilenciosamente(anterior.getNomeInterno());
+        }
+
+        registradorLog.registrar("UPLOAD_FOTO_LEAD",
+                "Responsavel=" + usuario.getEmail() + " | LeadId=" + leadId + " | AnexoId=" + salvo.getId());
         return toResponse(salvo);
     }
 
-    public AnexoResponseDTO enviarAnexoLead(Long leadId, MultipartFile arquivo, Usuario usuario) {
+    public AnexoResponseDTO enviarAnexoLead(Long leadId, ArquivoUploadDTO arquivo, Usuario usuario) {
         validarUsuario(usuario);
         validarExistenciaLead(leadId);
 
-        String extensao = validarArquivo(arquivo, TAMANHO_MAXIMO_ANEXO, EXTENSOES_POR_CONTENT_TYPE_ANEXO, EXTENSOES_ANEXO,
-                "O anexo deve ser PDF, JPG ou PNG com no máximo 10 MB.");
+        String extensao = validarArquivoAnexo(arquivo);
 
         Anexo salvo = salvarArquivoEVinculo(arquivo, extensao, TipoAnexo.ANEXO_LEAD, leadId, null, usuario);
-        log.info("Ação=UPLOAD_ANEXO_LEAD | Responsavel={} | LeadId={} | AnexoId={}",
-                usuario.getEmail(), leadId, salvo.getId());
+        registradorLog.registrar("UPLOAD_ANEXO_LEAD",
+                "Responsavel=" + usuario.getEmail() + " | LeadId=" + leadId + " | AnexoId=" + salvo.getId());
         return toResponse(salvo);
     }
 
-    public AnexoResponseDTO enviarAnexoOportunidade(Long oportunidadeId, MultipartFile arquivo, Usuario usuario) {
+    public AnexoResponseDTO enviarAnexoOportunidade(Long oportunidadeId, ArquivoUploadDTO arquivo, Usuario usuario) {
         validarUsuario(usuario);
         validarExistenciaOportunidade(oportunidadeId);
 
-        String extensao = validarArquivo(arquivo, TAMANHO_MAXIMO_ANEXO, EXTENSOES_POR_CONTENT_TYPE_ANEXO, EXTENSOES_ANEXO,
-                "O anexo deve ser PDF, JPG ou PNG com no máximo 10 MB.");
+        String extensao = validarArquivoAnexo(arquivo);
 
         Anexo salvo = salvarArquivoEVinculo(arquivo, extensao, TipoAnexo.ANEXO_OPORTUNIDADE, null, oportunidadeId, usuario);
-        log.info("Ação=UPLOAD_ANEXO_OPORTUNIDADE | Responsavel={} | OportunidadeId={} | AnexoId={}",
-                usuario.getEmail(), oportunidadeId, salvo.getId());
+        registradorLog.registrar("UPLOAD_ANEXO_OPORTUNIDADE",
+                "Responsavel=" + usuario.getEmail() + " | OportunidadeId=" + oportunidadeId + " | AnexoId=" + salvo.getId());
         return toResponse(salvo);
     }
 
     public List<AnexoResponseDTO> listarAnexosLead(Long leadId) {
         validarExistenciaLead(leadId);
         return anexoRepository.listarPorLeadIdETipo(leadId, TipoAnexo.ANEXO_LEAD).stream()
-                .map(this::toResponse)
+                .map(AnexoUseCase::toResponse)
                 .toList();
     }
 
     public List<AnexoResponseDTO> listarAnexosOportunidade(Long oportunidadeId) {
         validarExistenciaOportunidade(oportunidadeId);
         return anexoRepository.listarPorOportunidadeId(oportunidadeId).stream()
-                .map(this::toResponse)
+                .map(AnexoUseCase::toResponse)
                 .toList();
     }
 
-    public ArquivoDownload buscarFotoLead(Long leadId) {
+    public ArquivoDownloadDTO buscarFotoLead(Long leadId) {
         validarId(leadId, "ID do lead inválido.");
         List<Anexo> fotos = anexoRepository.listarPorLeadIdETipo(leadId, TipoAnexo.FOTO_LEAD);
         if (fotos.isEmpty()) {
             throw new ResourceNotFoundException("Foto do lead não encontrada.");
         }
         Anexo foto = fotos.get(0);
-        return new ArquivoDownload(foto, armazenamento.carregar(foto.getNomeInterno()));
+        return new ArquivoDownloadDTO(foto, armazenamento.carregar(foto.getNomeInterno()));
     }
 
-    public ArquivoDownload buscarParaDownload(Long anexoId) {
+    public ArquivoDownloadDTO buscarParaDownload(Long anexoId) {
         Anexo anexo = buscarAnexoOuFalhar(anexoId);
-        return new ArquivoDownload(anexo, armazenamento.carregar(anexo.getNomeInterno()));
+        return new ArquivoDownloadDTO(anexo, armazenamento.carregar(anexo.getNomeInterno()));
     }
 
     public void remover(Long anexoId, Usuario usuario) {
@@ -134,29 +140,29 @@ public class AnexoUseCase {
         anexoRepository.remover(anexoId);
         armazenamento.removerSilenciosamente(anexo.getNomeInterno());
 
-        log.info("Ação=REMOCAO_ANEXO | Responsavel={} | AnexoId={} | Tipo={}",
-                usuario.getEmail(), anexoId, anexo.getTipo());
+        registradorLog.registrar("REMOCAO_ANEXO",
+                "Responsavel=" + usuario.getEmail() + " | AnexoId=" + anexoId + " | Tipo=" + anexo.getTipo());
     }
 
     private Anexo salvarArquivoEVinculo(
-            MultipartFile arquivo,
+            ArquivoUploadDTO arquivo,
             String extensao,
             TipoAnexo tipo,
             Long leadId,
             Long oportunidadeId,
             Usuario usuario
     ) {
-        String nomeInterno = armazenamento.salvar(arquivo, extensao);
+        String nomeInterno = armazenamento.salvar(arquivo.conteudo(), extensao);
         try {
-            String nomeOriginal = arquivo.getOriginalFilename() != null
-                    ? arquivo.getOriginalFilename()
+            String nomeOriginal = arquivo.nomeOriginal() != null && !arquivo.nomeOriginal().isBlank()
+                    ? arquivo.nomeOriginal()
                     : "arquivo" + extensao;
 
             Anexo anexo = new Anexo(
                     nomeOriginal,
                     nomeInterno,
-                    arquivo.getContentType(),
-                    arquivo.getSize(),
+                    arquivo.contentType(),
+                    arquivo.tamanhoBytes(),
                     tipo,
                     leadId,
                     oportunidadeId,
@@ -171,27 +177,33 @@ public class AnexoUseCase {
         }
     }
 
-    private String validarArquivo(
-            MultipartFile arquivo,
+    private static String validarArquivoAnexo(ArquivoUploadDTO arquivo) {
+        return validarArquivo(arquivo, TAMANHO_MAXIMO_ANEXO, EXTENSOES_POR_CONTENT_TYPE_ANEXO, EXTENSOES_ANEXO,
+                "O anexo deve ser PDF, JPG ou PNG com no máximo 10 MB.");
+    }
+
+    // Valida tanto o Content-Type quanto a extensão do nome para evitar arquivos disfarçados.
+    private static String validarArquivo(
+            ArquivoUploadDTO arquivo,
             long tamanhoMaximo,
             Map<String, String> extensoesPorContentType,
             Set<String> extensoesPermitidas,
             String mensagemErroTipo
     ) {
-        if (arquivo == null || arquivo.isEmpty()) {
+        if (arquivo == null || arquivo.conteudo() == null || arquivo.tamanhoBytes() <= 0) {
             throw new RegraDeNegocioException("Nenhum arquivo foi enviado.");
         }
-        if (arquivo.getSize() > tamanhoMaximo) {
+        if (arquivo.tamanhoBytes() > tamanhoMaximo) {
             throw new RegraDeNegocioException(mensagemErroTipo);
         }
 
-        String contentType = arquivo.getContentType();
+        String contentType = arquivo.contentType();
         String contentTypeNormalizado = contentType != null ? contentType.toLowerCase() : null;
         if (contentTypeNormalizado == null || !extensoesPorContentType.containsKey(contentTypeNormalizado)) {
             throw new RegraDeNegocioException(mensagemErroTipo);
         }
 
-        String nomeOriginal = arquivo.getOriginalFilename();
+        String nomeOriginal = arquivo.nomeOriginal();
         if (nomeOriginal != null && nomeOriginal.contains(".")) {
             String ext = nomeOriginal.substring(nomeOriginal.lastIndexOf('.')).toLowerCase();
             if (!extensoesPermitidas.contains(ext)) {
@@ -220,19 +232,19 @@ public class AnexoUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Anexo não encontrado."));
     }
 
-    private void validarUsuario(Usuario usuario) {
+    private static void validarUsuario(Usuario usuario) {
         if (usuario == null) {
             throw new RegraDeNegocioException("Usuário autenticado é obrigatório.");
         }
     }
 
-    private void validarId(Long id, String mensagem) {
+    private static void validarId(Long id, String mensagem) {
         if (id == null || id <= 0) {
             throw new RegraDeNegocioException(mensagem);
         }
     }
 
-    private AnexoResponseDTO toResponse(Anexo anexo) {
+    private static AnexoResponseDTO toResponse(Anexo anexo) {
         return new AnexoResponseDTO(
                 anexo.getId(),
                 anexo.getNomeOriginal(),
@@ -245,8 +257,4 @@ public class AnexoUseCase {
                 "/api/anexos/" + anexo.getId() + "/arquivo"
         );
     }
-
-    public record ArquivoDownload(Anexo anexo, Resource resource) {
-    }
 }
-

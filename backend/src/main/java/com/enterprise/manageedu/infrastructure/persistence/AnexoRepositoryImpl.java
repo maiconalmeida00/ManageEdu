@@ -45,14 +45,14 @@ public class AnexoRepositoryImpl implements AnexoRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<Anexo> buscarPorId(Long id) {
-        return springDataAnexoRepository.findById(id).map(this::toDomain);
+        return springDataAnexoRepository.findById(id).map(AnexoRepositoryImpl::toDomain);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Anexo> listarPorLeadIdETipo(Long leadId, TipoAnexo tipo) {
         return springDataAnexoRepository.findByLeadIdAndTipoOrderByDataUploadDesc(leadId, tipo).stream()
-                .map(this::toDomain)
+                .map(AnexoRepositoryImpl::toDomain)
                 .toList();
     }
 
@@ -60,7 +60,7 @@ public class AnexoRepositoryImpl implements AnexoRepository {
     @Transactional(readOnly = true)
     public List<Anexo> listarPorOportunidadeId(Long oportunidadeId) {
         return springDataAnexoRepository.findByOportunidadeIdOrderByDataUploadDesc(oportunidadeId).stream()
-                .map(this::toDomain)
+                .map(AnexoRepositoryImpl::toDomain)
                 .toList();
     }
 
@@ -70,7 +70,7 @@ public class AnexoRepositoryImpl implements AnexoRepository {
         springDataAnexoRepository.deleteById(id);
     }
 
-    private Anexo toDomain(AnexoJpaEntity entity) {
+    private static Anexo toDomain(AnexoJpaEntity entity) {
         if (entity == null) {
             return null;
         }

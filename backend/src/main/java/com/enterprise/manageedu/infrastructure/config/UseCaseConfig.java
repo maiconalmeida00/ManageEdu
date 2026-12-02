@@ -1,5 +1,8 @@
 package com.enterprise.manageedu.infrastructure.config;
 
+import com.enterprise.manageedu.application.port.ArmazenamentoArquivo;
+import com.enterprise.manageedu.application.port.CriptografiaSenha;
+import com.enterprise.manageedu.application.port.RegistradorLogAtividade;
 import com.enterprise.manageedu.application.usecase.AnexoUseCase;
 import com.enterprise.manageedu.application.usecase.CursoUseCase;
 import com.enterprise.manageedu.application.usecase.LeadCandidatoUseCase;
@@ -10,11 +13,10 @@ import com.enterprise.manageedu.domain.repository.CursoRepository;
 import com.enterprise.manageedu.domain.repository.LeadRepository;
 import com.enterprise.manageedu.domain.repository.OportunidadeRepository;
 import com.enterprise.manageedu.domain.repository.UsuarioRepository;
-import com.enterprise.manageedu.infrastructure.storage.ArmazenamentoLocalArquivo;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
+// Ponto central onde o Spring conecta os casos de uso (Java puro) às implementações concretas de banco, criptografia, arquivos e log, sem poluir a camada de aplicação com @Service.
 @Configuration
 public class UseCaseConfig {
 
@@ -48,9 +50,10 @@ public class UseCaseConfig {
     @Bean
     public UsuarioUseCase usuarioUseCase(
             UsuarioRepository usuarioRepository,
-            PasswordEncoder passwordEncoder
+            CriptografiaSenha criptografiaSenha,
+            RegistradorLogAtividade registradorLog
     ) {
-        return new UsuarioUseCase(usuarioRepository, passwordEncoder);
+        return new UsuarioUseCase(usuarioRepository, criptografiaSenha, registradorLog);
     }
 
     @Bean
@@ -58,13 +61,15 @@ public class UseCaseConfig {
             AnexoRepository anexoRepository,
             LeadRepository leadRepository,
             OportunidadeRepository oportunidadeRepository,
-            ArmazenamentoLocalArquivo armazenamentoLocalArquivo
+            ArmazenamentoArquivo armazenamentoArquivo,
+            RegistradorLogAtividade registradorLog
     ) {
         return new AnexoUseCase(
                 anexoRepository,
                 leadRepository,
                 oportunidadeRepository,
-                armazenamentoLocalArquivo
+                armazenamentoArquivo,
+                registradorLog
         );
     }
 }

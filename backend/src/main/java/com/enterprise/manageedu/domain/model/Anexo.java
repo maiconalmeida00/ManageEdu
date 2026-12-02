@@ -28,15 +28,9 @@ public class Anexo {
             Long usuarioUploadId,
             LocalDateTime dataUpload
     ) {
-        if (nomeOriginal == null || nomeOriginal.isBlank()) {
-            throw new RegraDeNegocioException("O nome original do arquivo é obrigatório.");
-        }
-        if (nomeInterno == null || nomeInterno.isBlank()) {
-            throw new RegraDeNegocioException("O nome interno do arquivo é obrigatório.");
-        }
-        if (contentType == null || contentType.isBlank()) {
-            throw new RegraDeNegocioException("O tipo de conteúdo do arquivo é obrigatório.");
-        }
+        String nomeOriginalValido = validarTextoObrigatorio(nomeOriginal, "O nome original do arquivo é obrigatório.");
+        String nomeInternoValido = validarTextoObrigatorio(nomeInterno, "O nome interno do arquivo é obrigatório.");
+        String contentTypeValido = validarTextoObrigatorio(contentType, "O tipo de conteúdo do arquivo é obrigatório.");
         if (tamanhoBytes <= 0) {
             throw new RegraDeNegocioException("O arquivo não pode estar vazio.");
         }
@@ -45,9 +39,9 @@ public class Anexo {
         }
         validarVinculo(tipo, leadId, oportunidadeId);
 
-        this.nomeOriginal = nomeOriginal.trim();
-        this.nomeInterno = nomeInterno.trim();
-        this.contentType = contentType.trim();
+        this.nomeOriginal = nomeOriginalValido;
+        this.nomeInterno = nomeInternoValido;
+        this.contentType = contentTypeValido;
         this.tamanhoBytes = tamanhoBytes;
         this.tipo = tipo;
         this.leadId = leadId;
@@ -56,15 +50,25 @@ public class Anexo {
         this.dataUpload = dataUpload != null ? dataUpload : LocalDateTime.now();
     }
 
+    private static String validarTextoObrigatorio(String valor, String mensagem) {
+        if (valor == null || valor.isBlank()) {
+            throw new RegraDeNegocioException(mensagem);
+        }
+        return valor.trim();
+    }
+
     // Garante que fotos/anexos de lead apontem apenas para lead, e anexos de oportunidade apenas para oportunidade.
-    private void validarVinculo(TipoAnexo tipo, Long leadId, Long oportunidadeId) {
-        if (tipo == TipoAnexo.FOTO_LEAD || tipo == TipoAnexo.ANEXO_LEAD) {
-            if (leadId == null || leadId <= 0 || oportunidadeId != null) {
-                throw new RegraDeNegocioException("Anexo de lead deve estar vinculado apenas a um lead válido.");
+    private static void validarVinculo(TipoAnexo tipo, Long leadId, Long oportunidadeId) {
+        switch (tipo) {
+            case FOTO_LEAD, ANEXO_LEAD -> {
+                if (leadId == null || leadId <= 0 || oportunidadeId != null) {
+                    throw new RegraDeNegocioException("Anexo de lead deve estar vinculado apenas a um lead válido.");
+                }
             }
-        } else if (tipo == TipoAnexo.ANEXO_OPORTUNIDADE) {
-            if (oportunidadeId == null || oportunidadeId <= 0 || leadId != null) {
-                throw new RegraDeNegocioException("Anexo de oportunidade deve estar vinculado apenas a uma oportunidade válida.");
+            case ANEXO_OPORTUNIDADE -> {
+                if (oportunidadeId == null || oportunidadeId <= 0 || leadId != null) {
+                    throw new RegraDeNegocioException("Anexo de oportunidade deve estar vinculado apenas a uma oportunidade válida.");
+                }
             }
         }
     }
